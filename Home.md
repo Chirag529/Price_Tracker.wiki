@@ -1,137 +1,96 @@
 # Code Documentation
 
-The following code fetches the price of iPhone 13 from the Flipkart website and sends an email notification if the price drops below a certain value. The code runs continuously, checking the price once a day.
+## Introduction
+This code is designed to check the price of a product on the Flipkart website and send a notification via email if the price drops below a certain threshold. The code runs continuously using a while loop and checks the price once a day.
 
-## Required Libraries
+## Libraries Used
+- os: provides a way to interact with operating system functionality, in this case, to access environment variables.
+- requests: allows sending HTTP requests and retrieving the response data.
+- BeautifulSoup: a library for parsing HTML and XML documents.
+- smtplib: provides an interface to send email messages.
+- time: provides various time-related functions, including pausing the execution of the code.
+- urllib3: a library for making HTTP requests.
 
-The code requires the following libraries to be imported:
-
-- requests: for sending HTTP requests to the Flipkart website.
-- bs4 (BeautifulSoup): for parsing the HTML content of the website.
-- smtplib: for setting up an SMTP connection to send email notifications.
-- time: for introducing a delay in the code execution.
-- urllib3: for disabling SSL certificate verification.
+## Code Explanation
+1. The code begins by importing the necessary libraries and modules.
 
 ```python
+import os
 import requests
 from bs4 import BeautifulSoup
 import smtplib
 import time
 import urllib3
+from dotenv import load_dotenv
 ```
 
-## Disable SSL Certificate Verification
+2. The `load_dotenv()` function is used to load environment variables from a .env file.
 
-SSL certificate verification is disabled using the `urllib3.disable_warnings()` function.
+```python
+load_dotenv()
+```
+
+3. The `urllib3.disable_warnings()` function is called to disable SSL warnings.
 
 ```python
 urllib3.disable_warnings()
 ```
 
-## Continuous Execution
-
-The code uses a `while` loop to ensure continuous execution, checking the price once a day.
+4. The code enters a while loop to ensure that it runs continuously.
 
 ```python
 while True:
-    # Code logic goes here
-    time.sleep(24*60*60)
 ```
 
-## Fetching HTML Content
-
-The code sends a GET request to the Flipkart page to fetch the HTML content of the product page using the `requests.get()` method.
+5. Inside the while loop, a GET request is made to the Flipkart website using the `requests.get()` function. The URL provided is for an iPhone 13 product page.
 
 ```python
 re = requests.get('https://www.flipkart.com/apple-iphone-13-starlight-128-gb/p/itmc9604f122ae7f?pid=MOBG6VF5ADKHKXFX&lid=LSTMOBG6VF5ADKHKXFXQGX7PK&marketplace=FLIPKART&q=iphone&store=tyy%2F4io&spotlightTagId=BestsellerId_tyy%2F4io&srno=s_1_1&otracker=search&otracker1=search&fm=Search&iid=821753ca-4b19-4889-bb79-c3c5f197b93a.MOBG6VF5ADKHKXFX.SEARCH&ppt=sp&ppn=sp&ssid=ioo97iq8280000001691306394953&qH=0b3f45b266a97d70', verify=False)
 ```
-## Extract the content from the response object
+
+6. The response content is stored in the `res` variable.
+
 ```python
-res = response.content
+res = re.content
 ```
 
-## Parsing HTML Content
-
-The fetched HTML content is then parsed using the BeautifulSoup library.
+7. The BeautifulSoup library is used to parse the HTML content of the response.
 
 ```python
 soup = BeautifulSoup(res, 'html.parser')
 ```
 
-## Extracting Price
-
-The price of the iPhone is extracted from the parsed HTML content by finding the appropriate element with the help of CSS selectors. This element is found using the `soup.find()` method and its corresponding CSS selector.
+8. The code finds the HTML element containing the price information and extracts the text. The price is then converted from a string to a float.
 
 ```python
 price_str = soup.find('div', attrs={'class': '_30jeq3 _16Jk6d'}).text[1:]
-```
-
-## Modifying Price String
-
-The extracted price is stored as a string. To convert it to a numeric value (float), the string is modified by removing comma separators (if any) and converting the modified string to a float.
-
-```python
 price_str = price_str.replace(',', '')
 price = float(price_str)
 ```
 
-## Sending Email Notification
-
-If the price is found to be less than the desired value (in this case, less than 60000), an email notification is sent to a list of recipients.
+9. The code checks if the price is less than a specified amount (in this case, 60,000). If the condition is met, an email notification is sent.
 
 ```python
 if price < 60000:
-    # Code for sending email notification goes here
+    email = os.getenv("EMAIL")
+    password = os.getenv("PASSWORD")
+
+    smt = smtplib.SMTP('smtp.gmail.com', 587)
+    smt.ehlo()
+    smt.starttls()
+    smt.login(email, password)
+
+    recipients = ['chiragtiwari778@gmail.com']
+    smt.sendmail(email, recipients,
+                f"Subject: Headphones Price Notifier\n\nHi, price has dropped to {price}. Go buy it now!")
+
+    smt.quit()
 ```
 
-### Setting up SMTP Connection
-
-First, an SMTP object is created and a connection is established with the SMTP server of the email provider.
-
-```python
-smt = smtplib.SMTP('smtp.gmail.com', 587)
-smt.ehlo()
-smt.starttls()
-```
-
-### Logging in to Gmail Account
-
-The sender's email account details are used to login to the Gmail account.
-
-```python
-smt.login('User_ID', 'User_Password')
-```
-
-### Setting Recipients
-
-A list of recipients is created with the required email addresses.
-
-```python
-recipients = ['Receiver_ID_1', 'Receiver_ID_2', ...]
-```
-
-### Sending Email
-
-The email notification is sent using the `smt.sendmail()` method. The subject and body of the email are specified in the message argument.
-
-```python
-smt.sendmail('Sender_Id', recipients, f"Subject: iPhone Price Notifier\n\nHi, price has dropped to {price}. Go buy it now!!!")
-```
-
-### Closing SMTP Connection
-
-Once the email has been sent, the SMTP connection is terminated.
-
-```python
-smt.quit()
-```
-
-## Delaying Execution
-
-After sending the email notification (if applicable), the code waits for 24 hours before checking the price again. This is achieved using the `time.sleep()` method, which suspends the code execution for the specified number of seconds.
+10. The code pauses for 24 hours using the `time.sleep()` function before checking the price again.
 
 ```python
 time.sleep(24*60*60)
 ```
 
-Note: It is important to provide actual email addresses and passwords in the code to send email notifications successfully.
+This process continues indefinitely until the code is stopped manually.
